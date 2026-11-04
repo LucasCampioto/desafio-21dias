@@ -1,105 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import * as goalsController from '../../controllers/goalsController'
-import { cn } from '../../lib/utils'
-
-const KIND_OPTIONS = [
-  { id: 'do', label: 'Tarefa' },
-  { id: 'avoid', label: 'Não fazer' },
-]
-
-function GoalRow({ goal, pending, editing, onStartEdit, onSave, onCancel, onToggle, onDelete }) {
-  const [draft, setDraft] = useState(goal.text)
-  const committing = useRef(false)
-
-  useEffect(() => {
-    if (editing) {
-      setDraft(goal.text)
-      committing.current = false
-    }
-  }, [editing, goal.text])
-
-  const commit = () => {
-    if (committing.current) return
-    committing.current = true
-    onSave(goal, draft)
-  }
-
-  return (
-    <li className="flex items-start gap-2 py-1.5">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={goal.done}
-        aria-label={goal.done ? `Desmarcar ${goal.text}` : `Concluir ${goal.text}`}
-        disabled={pending || editing}
-        onClick={() => onToggle(goal)}
-        className={cn(
-          'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors',
-          goal.done ? 'border-stone-900 bg-stone-900 text-beige' : 'border-stone-400 bg-white',
-          pending && 'opacity-50',
-        )}
-      >
-        {goal.done && <Icon icon="solar:check-read-linear" width={10} />}
-      </button>
-      {editing ? (
-        <input
-          autoFocus
-          value={draft}
-          maxLength={160}
-          aria-label="Editar meta"
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              event.currentTarget.blur()
-            }
-            if (event.key === 'Escape') {
-              committing.current = true
-              onCancel()
-            }
-          }}
-          className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-0.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/10"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => onStartEdit(goal.id)}
-          className={cn(
-            'min-w-0 flex-1 text-left text-sm leading-snug text-stone-800',
-            goal.done && 'text-stone-400 line-through',
-          )}
-        >
-          {goal.text}
-        </button>
-      )}
-      {!editing && (
-        <button
-          type="button"
-          aria-label={`Editar ${goal.text}`}
-          onClick={() => onStartEdit(goal.id)}
-          className="shrink-0 text-stone-300 transition-colors hover:text-stone-600"
-        >
-          <Icon icon="solar:pen-linear" width={14} />
-        </button>
-      )}
-      <button
-        type="button"
-        aria-label={`Remover ${goal.text}`}
-        onClick={() => onDelete(goal.id)}
-        className="shrink-0 text-stone-300 transition-colors hover:text-stone-600"
-      >
-        <Icon icon="solar:close-circle-linear" width={16} />
-      </button>
-    </li>
-  )
-}
+import GoalRow from '../goals/GoalRow'
+import GoalAddForm from '../goals/GoalAddForm'
+import { currentWeekStart, weekRangeLabel } from '../../lib/week'
 
 export default function WeeklyGoalsPanel() {
+  const thisWeek = currentWeekStart()
   const [goals, setGoals] = useState([])
   const [kind, setKind] = useState('do')
   const [text, setText] = useState('')
+  const [dueDate, setDueDate] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [pendingId, setPendingId] = useState(null)
@@ -110,13 +22,14 @@ export default function WeeklyGoalsPanel() {
     setLoading(true)
     setError(null)
     try {
-      setGoals(await goalsController.loadGoals())
+      const data = await goalsController.loadGoals(thisWeek)
+      setGoals(data.goals)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar as metas.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [thisWeek])
 
   useEffect(() => {
     load()
@@ -134,9 +47,19 @@ export default function WeeklyGoalsPanel() {
     setSaving(true)
     setError(null)
     try {
-      const goal = await goalsController.createGoal({ text: nextText, kind })
-      setGoals((current) => [...current, goal])
+      const goal = await goalsController.createGoal({
+        text: nextText,
+        kind,
+        weekStart: thisWeek,
+        dueDate,
+      })
+      setGoals((current) => [...current, goal].sort((a, b) => {
+        const aDate = a.dueDate || '9999-99-99'
+        const bDate = b.dueDate || '9999-99-99'
+        return aDate < bDate ? -1 : aDate > bDate ? 1 : 0
+      }))
       setText('')
+      setDueDate(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível adicionar a meta.')
     } finally {
@@ -164,21 +87,32 @@ export default function WeeklyGoalsPanel() {
     }
   }
 
-  const handleSaveText = async (goal, draft) => {
-    const nextText = draft.trim()
+  const handleSave = async (goal, draft) => {
+    const nextText = (draft.text || '').trim()
+    const nextDueDate = draft.dueDate || null
     setEditingId(null)
-    if (!nextText || nextText === goal.text) return
+    if (!nextText) return
+
+    const textChanged = nextText !== goal.text
+    const dateChanged = nextDueDate !== (goal.dueDate || null)
+    if (!textChanged && !dateChanged) return
+
+    const updates = {}
+    if (textChanged) updates.text = nextText
+    if (dateChanged) updates.dueDate = nextDueDate
 
     setGoals((current) =>
-      current.map((item) => (item.id === goal.id ? { ...item, text: nextText } : item)),
+      current.map((item) => (item.id === goal.id ? { ...item, ...updates } : item)),
     )
 
     try {
-      const updated = await goalsController.updateGoalText(goal.id, nextText)
+      const updated = await goalsController.updateGoal(goal.id, updates)
       setGoals((current) => current.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
       setGoals((current) =>
-        current.map((item) => (item.id === goal.id ? { ...item, text: goal.text } : item)),
+        current.map((item) =>
+          item.id === goal.id ? { ...item, text: goal.text, dueDate: goal.dueDate } : item,
+        ),
       )
       setError(err instanceof Error ? err.message : 'Não foi possível editar a meta.')
     }
@@ -197,8 +131,21 @@ export default function WeeklyGoalsPanel() {
 
   return (
     <section className="flex h-full min-h-0 w-full flex-col rounded-2xl border border-stone-300/40 bg-white/45 p-3 shadow-sm">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-serif text-lg font-light text-stone-900">Metas</h2>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h2 className="font-serif text-lg font-light text-stone-900">Metas</h2>
+            <Link
+              to="/metas"
+              aria-label="Abrir gestão das metas"
+              title="Gestão das metas"
+              className="rounded-full p-0.5 text-stone-400 transition-colors hover:text-stone-700"
+            >
+              <Icon icon="solar:arrow-right-up-linear" width={16} />
+            </Link>
+          </div>
+          <p className="text-[11px] text-stone-500">{weekRangeLabel(thisWeek)}</p>
+        </div>
         <p className="text-xs tabular-nums text-stone-500">
           {doneCount}/{visibleGoals.length}
         </p>
@@ -208,67 +155,44 @@ export default function WeeklyGoalsPanel() {
         <div className="h-full rounded-full bg-lime" style={{ width: `${percent}%` }} />
       </div>
 
-      <form onSubmit={handleAdd} className="mt-3 shrink-0">
-        <div className="mb-2 grid grid-cols-2 gap-1">
-          {KIND_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={kind === option.id}
-              onClick={() => setKind(option.id)}
-              className={cn(
-                'rounded-full px-2 py-1 text-xs',
-                kind === option.id ? 'bg-stone-900 text-beige' : 'text-stone-500 hover:bg-white/80',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          <input
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={160}
-            placeholder={kind === 'do' ? 'Nova tarefa' : 'Não vou fazer'}
-            className="min-w-0 flex-1 rounded-full border border-stone-300/80 bg-white/80 px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-900/10"
-          />
-          <button
-            type="submit"
-            aria-label="Incluir meta"
-            disabled={saving || !text.trim()}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-900 text-beige disabled:opacity-40"
-          >
-            <Icon icon="solar:add-circle-linear" width={18} />
-          </button>
-        </div>
-      </form>
+      <div className="mt-3 shrink-0">
+        <GoalAddForm
+          compact
+          kind={kind}
+          text={text}
+          dueDate={dueDate}
+          weekStart={thisWeek}
+          saving={saving}
+          onKindChange={setKind}
+          onTextChange={setText}
+          onDueDateChange={setDueDate}
+          onSubmit={handleAdd}
+        />
+      </div>
 
       {error && <p className="mt-2 text-xs text-stone-600">{error}</p>}
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
         {loading ? (
           <p className="py-2 text-xs text-stone-400">Carregando...</p>
+        ) : visibleGoals.length > 0 ? (
+          <ul>
+            {visibleGoals.map((goal) => (
+              <GoalRow
+                key={goal.id}
+                goal={goal}
+                pending={pendingId === goal.id}
+                editing={editingId === goal.id}
+                onStartEdit={setEditingId}
+                onSave={handleSave}
+                onCancel={() => setEditingId(null)}
+                onToggle={handleToggle}
+                onDelete={handleDelete}
+              />
+            ))}
+          </ul>
         ) : (
-          <>
-            {visibleGoals.length > 0 && (
-              <ul>
-                {visibleGoals.map((goal) => (
-                    <GoalRow
-                    key={goal.id}
-                    goal={goal}
-                    pending={pendingId === goal.id}
-                    editing={editingId === goal.id}
-                    onStartEdit={setEditingId}
-                    onSave={handleSaveText}
-                    onCancel={() => setEditingId(null)}
-                    onToggle={handleToggle}
-                    onDelete={handleDelete}
-                  />
-                ))}
-              </ul>
-            )}
-          </>
+          <p className="py-2 text-xs text-stone-400">Nenhuma meta nesta semana.</p>
         )}
       </div>
     </section>

@@ -14,6 +14,7 @@ import JourneySessionPage from './pages/JourneySessionPage'
 import DayPage from './pages/DayPage'
 import AssistantPage from './pages/AssistantPage'
 import EvolutionPage from './pages/EvolutionPage'
+import GoalsPage from './pages/GoalsPage'
 import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<Navigate to="/mural" replace />} />
                   <Route path="mural" element={<MuralPage />} />
+                  <Route path="metas" element={<GoalsPage />} />
                   <Route path="jornada" element={<JourneyPage />} />
                   <Route path="jornada/iniciar" element={<SessionStartPage />} />
                   <Route path="jornada/sessao/:sessionId" element={<JourneySessionPage />} />

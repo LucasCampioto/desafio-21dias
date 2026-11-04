@@ -32,6 +32,7 @@ export const APP_NAME = 'Quantum Journal'
 
 export const NAV_ITEMS = [
   { to: '/mural', label: 'Mural', icon: 'solar:widget-5-linear' },
+  { to: '/metas', label: 'Metas', icon: 'solar:checklist-minimalistic-linear' },
   { to: '/jornada', label: 'Jornada', icon: 'solar:map-arrow-right-linear' },
   { to: '/assistente', label: 'Assistente', icon: 'solar:chat-round-dots-linear' },
   { to: '/evolucao', label: 'Evolução', icon: 'solar:graph-up-linear' },
