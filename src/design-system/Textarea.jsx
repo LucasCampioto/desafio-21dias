@@ -10,12 +10,16 @@ export default function Textarea({
   ...props
 }) {
   const isGradient = variant === 'gradient'
+  const isLight = variant === 'light'
 
   const textareaClassName = cn(
     'min-h-[120px] w-full resize-none overflow-y-auto px-5 py-4 focus:outline-none',
-    isGradient
-      ? 'rounded-2xl bg-[#201d1b] text-beige placeholder:text-stone-500'
-      : 'rounded-2xl border border-stone-300 bg-[#201d1b]/95 text-beige placeholder:text-stone-500',
+    isGradient && 'rounded-2xl bg-[#201d1b] text-beige placeholder:text-stone-500',
+    isLight &&
+      'rounded-2xl border border-stone-300/70 bg-[#F3F0E7] text-stone-900 placeholder:text-stone-500 backdrop-blur-sm focus:ring-2 focus:ring-stone-900/10',
+    !isGradient &&
+      !isLight &&
+      'rounded-2xl border border-stone-300 bg-[#201d1b]/95 text-beige placeholder:text-stone-500',
     className,
   )
 

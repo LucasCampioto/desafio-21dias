@@ -224,6 +224,17 @@ function buildNotificationOptions(payload, tag) {
 }
 
 export function buildNotificationPayload() {
+  const objectiveCache = readStorage(STORAGE_KEYS.OBJECTIVE_CACHE, null)
+  const activeObjective = objectiveCache?.objective
+
+  if (activeObjective?.id && activeObjective?.nextAction) {
+    return {
+      title: 'Objetivo Vivo',
+      body: `${activeObjective.title}: ${activeObjective.nextAction}`,
+      url: `/objetivo-vivo/${activeObjective.id}`,
+    }
+  }
+
   const session = getActiveSession()
 
   if (!session || isSessionCompleted(session.id)) {

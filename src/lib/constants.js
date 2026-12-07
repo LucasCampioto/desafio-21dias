@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   MOCK_INITIALIZED: 'qj_mock_sessions_initialized',
   NOTIFICATION_PREFS: 'qj_notification_prefs',
   SIDEBAR_COLLAPSED: 'qj_sidebar_collapsed',
+  OBJECTIVE_CACHE: 'qj_objective_cache',
 }
 
 /** Histórico do assistente expira após 24h (novo chat por período). */
@@ -32,6 +33,7 @@ export const APP_NAME = 'Quantum Journal'
 
 export const NAV_ITEMS = [
   { to: '/mural', label: 'Mural', icon: 'solar:widget-5-linear' },
+  { to: '/objetivo-vivo', label: 'Objetivo Vivo', icon: 'solar:target-linear' },
   { to: '/metas', label: 'Metas', icon: 'solar:checklist-minimalistic-linear' },
   { to: '/jornada', label: 'Jornada', icon: 'solar:map-arrow-right-linear' },
   { to: '/assistente', label: 'Assistente', icon: 'solar:chat-round-dots-linear' },

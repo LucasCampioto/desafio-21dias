@@ -16,6 +16,9 @@ import AssistantPage from './pages/AssistantPage'
 import EvolutionPage from './pages/EvolutionPage'
 import GoalsPage from './pages/GoalsPage'
 import SettingsPage from './pages/SettingsPage'
+import ObjectiveListPage from './pages/ObjectiveListPage'
+import ObjectiveNewPage from './pages/ObjectiveNewPage'
+import ObjectiveDetailPage from './pages/ObjectiveDetailPage'
 
 export default function App() {
   return (
@@ -32,6 +35,9 @@ export default function App() {
                 <Route element={<AppShell />}>
                   <Route index element={<Navigate to="/mural" replace />} />
                   <Route path="mural" element={<MuralPage />} />
+                  <Route path="objetivo-vivo" element={<ObjectiveListPage />} />
+                  <Route path="objetivo-vivo/novo" element={<ObjectiveNewPage />} />
+                  <Route path="objetivo-vivo/:objectiveId" element={<ObjectiveDetailPage />} />
                   <Route path="metas" element={<GoalsPage />} />
                   <Route path="jornada" element={<JourneyPage />} />
                   <Route path="jornada/iniciar" element={<SessionStartPage />} />
