@@ -57,6 +57,7 @@ export default function ObjectiveClarityPanel({ answers, onSave, loading }) {
             variant="light"
             label={item.question}
             value={item.answer}
+            maxLength={1500}
             onChange={(event) => handleChange(index, event.target.value)}
             placeholder="Atualize com o contexto real"
           />

@@ -10,6 +10,7 @@ import ObjectivePlanPanel from '../components/objective/ObjectivePlanPanel'
 import ObjectiveTimeline from '../components/objective/ObjectiveTimeline'
 import ObjectiveCheckInPanel from '../components/objective/ObjectiveCheckInPanel'
 import ObjectiveClarityPanel from '../components/objective/ObjectiveClarityPanel'
+import ObjectiveCharacterPanel from '../components/objective/ObjectiveCharacterPanel'
 
 export default function ObjectiveDetailPage() {
   const { objectiveId } = useParams()
@@ -27,6 +28,9 @@ export default function ObjectiveDetailPage() {
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState(null)
   const [error, setError] = useState(null)
+  const [generatingCharacter, setGeneratingCharacter] = useState(false)
+  const [savingCharacter, setSavingCharacter] = useState(false)
+  const [addingHabitId, setAddingHabitId] = useState(null)
 
   useEffect(() => {
     if (!objectiveId) return
@@ -140,6 +144,49 @@ export default function ObjectiveDetailPage() {
     }
   }
 
+  const handleGenerateCharacter = async () => {
+    if (!objective) return
+    setGeneratingCharacter(true)
+    setError(null)
+    try {
+      const data = await objectiveController.generateObjectiveCharacter(objective.id)
+      applyAggregate(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível criar o personagem agora.')
+    } finally {
+      setGeneratingCharacter(false)
+    }
+  }
+
+  const handleSaveCharacter = async (character) => {
+    if (!objective) return
+    setSavingCharacter(true)
+    setError(null)
+    try {
+      const data = await objectiveController.saveObjectiveCharacter(objective.id, character)
+      applyAggregate(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar o personagem.')
+      throw err
+    } finally {
+      setSavingCharacter(false)
+    }
+  }
+
+  const handleAddHabitToWeek = async (habit) => {
+    if (!objective) return
+    setAddingHabitId(habit.id)
+    setError(null)
+    try {
+      const data = await objectiveController.addHabitToWeek(objective.id, habit.id)
+      applyAggregate(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível levar o hábito para a semana.')
+    } finally {
+      setAddingHabitId(null)
+    }
+  }
+
   const handleSubmitCheckIn = async (status, note) => {
     if (!objective) return
     setLoadingCheckIn(true)
@@ -211,6 +258,16 @@ export default function ObjectiveDetailPage() {
       ) : (
         <div className="space-y-6">
           <ObjectiveHero objective={objective} eventsCount={events.length} />
+
+          <ObjectiveCharacterPanel
+            objective={objective}
+            onGenerate={handleGenerateCharacter}
+            onSave={handleSaveCharacter}
+            onAddHabitToWeek={handleAddHabitToWeek}
+            generating={generatingCharacter}
+            saving={savingCharacter}
+            addingHabitId={addingHabitId}
+          />
 
           <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
             <ObjectivePlanPanel

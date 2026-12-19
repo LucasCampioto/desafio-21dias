@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   NOTIFICATION_PREFS: 'qj_notification_prefs',
   SIDEBAR_COLLAPSED: 'qj_sidebar_collapsed',
   OBJECTIVE_CACHE: 'qj_objective_cache',
+  OBJECTIVE_INTAKE_DRAFT: 'qj_objective_intake_draft',
 }
 
 /** Histórico do assistente expira após 24h (novo chat por período). */

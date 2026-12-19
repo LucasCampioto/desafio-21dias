@@ -12,12 +12,35 @@ function mapPlanStep(step) {
   }
 }
 
+function mapCharacter(character) {
+  if (!character || !Array.isArray(character.traits)) return null
+  return {
+    summary: character.summary || '',
+    traits: character.traits.map((trait) => ({
+      id: trait.id,
+      title: trait.title || '',
+      detail: trait.detail || '',
+    })),
+    habits: Array.isArray(character.habits)
+      ? character.habits.map((habit) => ({
+          id: habit.id,
+          text: habit.text || '',
+          kind: habit.kind === 'avoid' ? 'avoid' : 'do',
+          traitId: habit.traitId || '',
+          addedWeekStart: habit.addedWeekStart || null,
+        }))
+      : [],
+    updatedAt: character.updatedAt || null,
+  }
+}
+
 function mapObjective(objective) {
   if (!objective) return null
   return {
     ...normalizeId(objective),
     clarityAnswers: Array.isArray(objective.clarityAnswers) ? objective.clarityAnswers : [],
     plan: Array.isArray(objective.plan) ? objective.plan.map(mapPlanStep) : [],
+    character: mapCharacter(objective.character),
   }
 }
 
@@ -166,6 +189,26 @@ export async function realignObjective(id, status = 'agindo', note = '') {
   const data = await apiFetch(`/objectives/${id}/realign`, {
     method: 'POST',
     body: { status, note },
+  })
+  return normalizeAggregate(data)
+}
+
+export async function generateObjectiveCharacter(id) {
+  const data = await apiFetch(`/objectives/${id}/character`, { method: 'POST' })
+  return normalizeAggregate(data)
+}
+
+export async function saveObjectiveCharacter(id, character) {
+  const data = await apiFetch(`/objectives/${id}/character`, {
+    method: 'PUT',
+    body: character,
+  })
+  return normalizeAggregate(data)
+}
+
+export async function addHabitToWeek(id, habitId) {
+  const data = await apiFetch(`/objectives/${id}/character/habits/${habitId}/goal`, {
+    method: 'POST',
   })
   return normalizeAggregate(data)
 }
